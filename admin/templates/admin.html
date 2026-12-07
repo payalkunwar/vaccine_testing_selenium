@@ -1,0 +1,559 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operations Console - Vaccine Scheduler Optimizer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+</head>
+<body>
+  <div class="admin-layout">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <aside id="adminSidebar" class="admin-sidebar" aria-label="Operations navigation">
+      <div class="sidebar-brand">
+        <span class="brand-mark">{{ icon("shield-plus", "icon") }}</span>
+        <div>
+          <div class="sidebar-brand-title">Vaccine Operations</div>
+          <div class="sidebar-brand-sub">Hospital Admin Console</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="sidebar-section-label">Workspace</div>
+        <a href="#overviewSection" class="sidebar-link active" data-nav-section>
+          {{ icon("layout-dashboard", "icon icon-sm") }} Overview
+        </a>
+        <a href="#schedulerSection" class="sidebar-link" data-nav-section>
+          {{ icon("activity", "icon icon-sm") }} Priority Scheduler
+        </a>
+        <a href="#hospitalsSection" class="sidebar-link" data-nav-section>
+          {{ icon("building-2", "icon icon-sm") }} Hospital Capacity
+        </a>
+        <a href="#appointmentsSection" class="sidebar-link" data-nav-section>
+          {{ icon("users", "icon icon-sm") }} Appointments
+        </a>
+
+        <div class="sidebar-section-label" style="margin-top: 0.75rem;">Navigation</div>
+        <a href="/" class="sidebar-link">
+          {{ icon("arrow-right", "icon icon-sm") }} Public Portal
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          Signed in as<br />
+          <strong style="color: #ffffff;">{{ session_user.fullName if session_user else 'Administrator' }}</strong>
+        </div>
+        <a href="/logout" id="logoutLink" class="btn btn-secondary btn-sm btn-block">
+          {{ icon("log-out", "icon icon-sm") }} Sign out
+        </a>
+      </div>
+    </aside>
+
+    <div class="admin-workspace">
+      <header class="admin-topbar">
+        <div class="admin-topbar-left">
+          <button
+            type="button"
+            id="adminMenuBtn"
+            class="admin-menu-btn"
+            aria-label="Open sidebar navigation"
+          >
+            {{ icon("menu", "icon") }}
+          </button>
+          <div>
+            <strong style="font-size: 1rem;">Vaccination Operations Dashboard</strong>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="refreshBtn" class="btn btn-secondary btn-sm">
+            {{ icon("refresh-cw", "icon icon-sm") }} Refresh Data
+          </button>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <div id="adminAlert" class="alert" role="alert">
+          {{ icon("alert-circle", "icon icon-sm") }}
+          <span data-alert-text></span>
+        </div>
+
+        <!-- Overview KPIs -->
+        <section id="overviewSection" aria-label="Operational metrics">
+          <div class="kpi-grid" style="margin-bottom: 0;">
+            <div class="kpi-card">
+              <div class="kpi-label">Registered Users {{ icon("user", "icon icon-sm") }}</div>
+              <div class="kpi-value" id="statRegisteredUsers">-</div>
+              <div class="kpi-meta">Patient accounts</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Appointments {{ icon("calendar", "icon icon-sm") }}</div>
+              <div class="kpi-value" id="statTotalBookings">-</div>
+              <div class="kpi-meta">All booking records</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Available Hospitals {{ icon("building-2", "icon icon-sm") }}</div>
+              <div class="kpi-value" id="statTotalHospitals">-</div>
+              <div class="kpi-meta">Registered facilities</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Scheduled {{ icon("check-circle", "icon icon-sm") }}</div>
+              <div class="kpi-value" id="statScheduled">-</div>
+              <div class="kpi-meta">Assigned to slots</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Pending / Unassigned {{ icon("clock", "icon icon-sm") }}</div>
+              <div class="kpi-value" id="statUnassigned">-</div>
+              <div class="kpi-meta">Awaiting allocation</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DSA Priority Queue Scheduling Management -->
+        <section id="schedulerSection" class="panel" aria-labelledby="schedulerTitle">
+          <div class="panel-header">
+            <div>
+              <h2 id="schedulerTitle" class="panel-title">
+                {{ icon("activity", "icon") }} Min-Heap Priority Queue Scheduler
+              </h2>
+              <p class="page-subtitle" style="margin-top: 0.25rem;">
+                Executes backend Python <code>heapq</code> allocation (Infant &rarr; Senior &rarr; Elder &rarr; Young)
+                across pending appointments while preserving already scheduled slots.
+              </p>
+            </div>
+            <button id="suggestBtn" type="button" class="btn btn-primary">
+              {{ icon("activity", "icon icon-sm") }} Suggest Hospitals
+            </button>
+          </div>
+
+          <div id="scheduleStatus" class="alert" role="status">
+            {{ icon("check-circle", "icon icon-sm") }}
+            <span data-alert-text></span>
+          </div>
+
+          <div id="suggestions" class="scheduler-run-log">
+            <div style="padding: 0.75rem; font-size: 0.86rem; color: var(--text-muted);">
+              Click "Suggest Hospitals" to run the priority queue scheduler on pending appointments.
+            </div>
+          </div>
+        </section>
+
+        <!-- Hospital Management -->
+        <section id="hospitalsSection" class="panel" aria-labelledby="hospitalsTitle">
+          <div class="panel-header">
+            <h2 id="hospitalsTitle" class="panel-title">
+              {{ icon("building-2", "icon") }} Hospital Capacity Directory
+            </h2>
+            <div class="toolbar">
+              <input
+                type="search"
+                id="hospitalSearch"
+                class="form-control"
+                placeholder="Filter by hospital or city..."
+                aria-label="Filter hospitals"
+              />
+              <select id="ownershipFilter" class="form-control" style="min-width: 140px;" aria-label="Filter ownership type">
+                <option value="all">All Types</option>
+                <option value="Private">Private</option>
+                <option value="Municipal">Municipal</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="hospitalsList" class="table-responsive scroll-panel-body">
+            <div style="padding: 1rem; font-size: 0.88rem; color: var(--text-muted);">
+              Loading hospitals...
+            </div>
+          </div>
+        </section>
+
+        <!-- Appointment Management -->
+        <section id="appointmentsSection" class="panel" aria-labelledby="appointmentsTitle">
+          <div class="panel-header">
+            <h2 id="appointmentsTitle" class="panel-title">
+              {{ icon("users", "icon") }} Patient Appointments
+            </h2>
+            <div class="toolbar">
+              <input
+                type="search"
+                id="bookingSearch"
+                class="form-control"
+                placeholder="Search patient, city, or hospital..."
+                aria-label="Search appointments"
+              />
+              <select id="bookingStatusFilter" class="form-control" style="min-width: 150px;" aria-label="Filter appointment status">
+                <option value="all">All Statuses</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="pending">Pending</option>
+                <option value="unassigned">Unassigned</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="usersList" class="table-responsive scroll-panel-body">
+            <div style="padding: 1rem; font-size: 0.88rem; color: var(--text-muted);">
+              Loading appointments...
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+  <script>
+    const adminAlert = document.getElementById("adminAlert");
+    const scheduleStatus = document.getElementById("scheduleStatus");
+    const suggestBtn = document.getElementById("suggestBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const hospitalSearch = document.getElementById("hospitalSearch");
+    const ownershipFilter = document.getElementById("ownershipFilter");
+    const bookingSearch = document.getElementById("bookingSearch");
+    const bookingStatusFilter = document.getElementById("bookingStatusFilter");
+
+    let cachedHospitals = [];
+    let cachedUsers = [];
+
+    // Mobile sidebar drawer
+    const sidebar = document.getElementById("adminSidebar");
+    const backdrop = document.getElementById("sidebarBackdrop");
+    const menuBtn = document.getElementById("adminMenuBtn");
+
+    function closeSidebar() {
+      sidebar.classList.remove("open");
+      backdrop.classList.remove("open");
+    }
+
+    menuBtn.addEventListener("click", () => {
+      sidebar.classList.toggle("open");
+      backdrop.classList.toggle("open");
+    });
+    backdrop.addEventListener("click", closeSidebar);
+
+    document.querySelectorAll("[data-nav-section]").forEach((link) => {
+      link.addEventListener("click", () => {
+        document.querySelectorAll("[data-nav-section]").forEach((el) => el.classList.remove("active"));
+        link.classList.add("active");
+        closeSidebar();
+      });
+    });
+
+    function extractCityLabel(address) {
+      if (!address) return "-";
+      const parts = address.split(",").map((s) => s.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        const candidate = parts[parts.length - 2];
+        if (!/\d{5,6}/.test(candidate)) return candidate;
+      }
+      const first = parts[0] || address;
+      return first.replace(/[–\-]\s*\d{5,6}.*$/, "").trim();
+    }
+
+    async function fetchSummary() {
+      const res = await fetch("/api/admin/summary");
+      if (res.status === 401 || res.status === 403) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok || data.status !== "success") {
+        window.VaccineUI.showAlert(adminAlert, data.message || "Failed to load dashboard metrics.");
+        return;
+      }
+      const s = data.stats;
+      document.getElementById("statRegisteredUsers").textContent = String(s.totalRegisteredUsers);
+      document.getElementById("statTotalBookings").textContent = String(s.totalBookings);
+      document.getElementById("statTotalHospitals").textContent = String(s.totalHospitals);
+      document.getElementById("statScheduled").textContent = String(s.scheduledCount);
+      document.getElementById("statUnassigned").textContent = String(s.pendingCount + s.unassignedCount);
+    }
+
+    function renderHospitals() {
+      const list = document.getElementById("hospitalsList");
+      const query = hospitalSearch.value.trim().toLowerCase();
+      const ownership = ownershipFilter.value;
+
+      const filtered = cachedHospitals.filter((h) => {
+        const matchesType = ownership === "all" || h["Ownership Type"] === ownership;
+        const text = `${h["Hospital Name"]} ${h["Address"]}`.toLowerCase();
+        const matchesQuery = !query || text.includes(query);
+        return matchesType && matchesQuery;
+      });
+
+      list.innerHTML = "";
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.style.padding = "1rem";
+        empty.style.color = "var(--text-muted)";
+        empty.style.fontSize = "0.88rem";
+        empty.textContent = "No hospitals match the selected filters.";
+        list.appendChild(empty);
+        return;
+      }
+
+      const table = document.createElement("table");
+      table.className = "data-table";
+
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      ["Hospital Name", "Location", "City / Locality", "Type", "Available Capacity", "Category Usage"].forEach((col) => {
+        const th = document.createElement("th");
+        th.textContent = col;
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      filtered.forEach((h) => {
+        const tr = document.createElement("tr");
+        const cap = h.capacity || {};
+        const used = cap.usedByCategory || {};
+        const totalUsed = cap.totalUsed ?? 0;
+        const totalLimit = cap.totalLimit ?? 30;
+        const remaining = cap.remaining ?? Math.max(0, totalLimit - totalUsed);
+        const pct = totalLimit > 0 ? Math.min(100, Math.round((totalUsed / totalLimit) * 100)) : 0;
+
+        const nameTd = document.createElement("td");
+        const strong = document.createElement("strong");
+        strong.textContent = h["Hospital Name"];
+        nameTd.appendChild(strong);
+        tr.appendChild(nameTd);
+
+        const addrTd = document.createElement("td");
+        addrTd.textContent = h["Address"] || "-";
+        tr.appendChild(addrTd);
+
+        const cityTd = document.createElement("td");
+        cityTd.textContent = extractCityLabel(h["Address"]);
+        tr.appendChild(cityTd);
+
+        const typeTd = document.createElement("td");
+        typeTd.textContent = h["Ownership Type"] || "-";
+        tr.appendChild(typeTd);
+
+        const capTd = document.createElement("td");
+        capTd.style.minWidth = "155px";
+        const capText = document.createElement("div");
+        capText.textContent = `${remaining} open (${totalUsed}/${totalLimit} used)`;
+        capTd.appendChild(capText);
+        const track = document.createElement("div");
+        track.className = "capacity-bar-track";
+        const fill = document.createElement("div");
+        fill.className = "capacity-bar-fill";
+        fill.style.width = `${pct}%`;
+        track.appendChild(fill);
+        capTd.appendChild(track);
+        tr.appendChild(capTd);
+
+        const catTd = document.createElement("td");
+        catTd.style.fontSize = "0.8rem";
+        catTd.style.color = "var(--text-secondary)";
+        catTd.textContent = `Inf ${used.infant || 0}/10 · Sen ${used.senior || 0}/10 · Eld ${used.elder || 0}/5 · Yng ${used.young || 0}/5`;
+        tr.appendChild(catTd);
+
+        tbody.appendChild(tr);
+      });
+
+      table.appendChild(tbody);
+      list.appendChild(table);
+    }
+
+    async function fetchHospitals() {
+      const res = await fetch("/api/hospitals");
+      if (res.status === 401 || res.status === 403) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      const data = await res.json();
+      cachedHospitals = Array.isArray(data) ? data : [];
+      renderHospitals();
+    }
+
+    function renderUsers() {
+      const list = document.getElementById("usersList");
+      const query = bookingSearch.value.trim().toLowerCase();
+      const statusVal = bookingStatusFilter.value;
+
+      const filtered = cachedUsers.filter((u) => {
+        const st = (u.status || "pending").toLowerCase();
+        const matchesStatus = statusVal === "all" || st === statusVal;
+        const text = `${u.fullName} ${u.email} ${u.city} ${u.suggestedHospital} ${u.vaccine}`.toLowerCase();
+        const matchesQuery = !query || text.includes(query);
+        return matchesStatus && matchesQuery;
+      });
+
+      list.innerHTML = "";
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.style.padding = "1rem";
+        empty.style.color = "var(--text-muted)";
+        empty.style.fontSize = "0.88rem";
+        empty.textContent = "No patient appointments match the selected filters.";
+        list.appendChild(empty);
+        return;
+      }
+
+      const table = document.createElement("table");
+      table.className = "data-table";
+
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      ["Patient", "Age Category", "Vaccine", "City", "Assigned Hospital", "Appointment Time", "Status"].forEach((col) => {
+        const th = document.createElement("th");
+        th.textContent = col;
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      filtered.forEach((u) => {
+        const tr = document.createElement("tr");
+
+        const patientTd = document.createElement("td");
+        const pName = document.createElement("strong");
+        pName.textContent = u.fullName || "-";
+        patientTd.appendChild(pName);
+        if (u.email) {
+          const pEmail = document.createElement("div");
+          pEmail.style.fontSize = "0.78rem";
+          pEmail.style.color = "var(--text-muted)";
+          pEmail.textContent = u.email;
+          patientTd.appendChild(pEmail);
+        }
+        tr.appendChild(patientTd);
+
+        const catTd = document.createElement("td");
+        catTd.style.textTransform = "capitalize";
+        catTd.textContent = u.category || "-";
+        tr.appendChild(catTd);
+
+        const vacTd = document.createElement("td");
+        vacTd.textContent = u.vaccine || "-";
+        tr.appendChild(vacTd);
+
+        const cityTd = document.createElement("td");
+        cityTd.textContent = u.city || "-";
+        tr.appendChild(cityTd);
+
+        const hospTd = document.createElement("td");
+        hospTd.textContent = u.suggestedHospital || "Not Assigned Yet";
+        tr.appendChild(hospTd);
+
+        const timeTd = document.createElement("td");
+        timeTd.textContent = u.scheduledTime || "-";
+        tr.appendChild(timeTd);
+
+        const statusTd = document.createElement("td");
+        statusTd.appendChild(window.VaccineUI.createStatusBadge(u.status));
+        tr.appendChild(statusTd);
+
+        tbody.appendChild(tr);
+      });
+
+      table.appendChild(tbody);
+      list.appendChild(table);
+    }
+
+    async function fetchUsers() {
+      const res = await fetch("/api/users");
+      if (res.status === 401 || res.status === 403) {
+        window.location.href = "/admin/login";
+        return;
+      }
+      const data = await res.json();
+      cachedUsers = Array.isArray(data) ? data : [];
+      renderUsers();
+    }
+
+    async function loadAllData() {
+      window.VaccineUI.clearAlert(adminAlert);
+      try {
+        await Promise.all([fetchSummary(), fetchHospitals(), fetchUsers()]);
+      } catch (err) {
+        window.VaccineUI.showAlert(adminAlert, "Unable to refresh operations data from the server.");
+      }
+    }
+
+    suggestBtn.addEventListener("click", async () => {
+      window.VaccineUI.clearAlert(scheduleStatus);
+      suggestBtn.disabled = true;
+      suggestBtn.textContent = "Running Min-Heap Scheduler...";
+
+      try {
+        const res = await fetch("/api/scheduleAll", { method: "POST" });
+        const data = await res.json();
+        const suggestionsDiv = document.getElementById("suggestions");
+        suggestionsDiv.innerHTML = "";
+
+        if (!res.ok || data.status !== "success") {
+          window.VaccineUI.showAlert(scheduleStatus, data.message || "Scheduling failed.");
+          return;
+        }
+
+        window.VaccineUI.showAlert(
+          scheduleStatus,
+          `Scheduling complete: ${data.newlyScheduledCount} newly scheduled, ` +
+          `${data.alreadyScheduledCount} preserved, ${data.unassignedCount} unassigned.`,
+          "success"
+        );
+
+        (data.scheduledUsers || []).forEach((s) => {
+          const entry = document.createElement("div");
+          entry.className = "log-entry";
+
+          const top = document.createElement("div");
+          top.style.display = "flex";
+          top.style.justifyContent = "space-between";
+          top.style.alignItems = "center";
+          top.style.gap = "0.5rem";
+
+          const title = document.createElement("strong");
+          title.textContent = `${s.user} (${s.category}) -> ${s.hospital}`;
+          top.appendChild(title);
+          top.appendChild(window.VaccineUI.createStatusBadge(s.status));
+          entry.appendChild(top);
+
+          const meta = document.createElement("div");
+          meta.style.fontSize = "0.8rem";
+          meta.style.color = "var(--text-secondary)";
+          meta.style.marginTop = "0.25rem";
+          meta.textContent = `City: ${s.city || "-"} | Slot: ${s.scheduledTime}`;
+          entry.appendChild(meta);
+
+          if (s.slotReason) {
+            const reason = document.createElement("div");
+            reason.style.fontSize = "0.78rem";
+            reason.style.color = "var(--text-muted)";
+            reason.style.marginTop = "0.2rem";
+            reason.textContent = s.slotReason;
+            entry.appendChild(reason);
+          }
+
+          suggestionsDiv.appendChild(entry);
+        });
+
+        await loadAllData();
+      } catch (err) {
+        window.VaccineUI.showAlert(scheduleStatus, "Error communicating with scheduling API.");
+      } finally {
+        suggestBtn.disabled = false;
+        suggestBtn.textContent = "Suggest Hospitals";
+      }
+    });
+
+    hospitalSearch.addEventListener("input", renderHospitals);
+    ownershipFilter.addEventListener("change", renderHospitals);
+    bookingSearch.addEventListener("input", renderUsers);
+    bookingStatusFilter.addEventListener("change", renderUsers);
+    refreshBtn.addEventListener("click", loadAllData);
+
+    window.addEventListener("load", loadAllData);
+  </script>
+</body>
+</html>

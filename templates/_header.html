@@ -1,0 +1,43 @@
+{% from "_icons.html" import icon %}
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="brand">
+      <span class="brand-mark">{{ icon("shield-plus", "icon") }}</span>
+      <span>
+        Vaccine Scheduler Optimizer
+        <span class="brand-sub">Immunization Appointment Portal</span>
+      </span>
+    </a>
+
+    <button
+      type="button"
+      id="navToggle"
+      class="nav-toggle"
+      aria-label="Toggle navigation menu"
+      aria-expanded="false"
+    >
+      {{ icon("menu", "icon") }}
+    </button>
+
+    <nav class="nav-links" id="navLinks" aria-label="Primary navigation">
+      {% if session_user %}
+        {% if session_user.role == 'admin' %}
+          <a href="/admin" class="nav-link {% if request.path.startswith('/admin') %}active{% endif %}">Admin Console</a>
+        {% else %}
+          <a href="/dashboard" class="nav-link {% if request.path == '/dashboard' %}active{% endif %}">Dashboard</a>
+          <a href="/book" class="nav-link {% if request.path in ('/book', '/index.html') %}active{% endif %}">Book Appointment</a>
+        {% endif %}
+        <span class="nav-divider" aria-hidden="true"></span>
+        <a href="/logout" id="logoutLink" class="nav-link">
+          {{ icon("log-out", "icon icon-sm") }} Sign out
+        </a>
+      {% else %}
+        <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">Overview</a>
+        <a href="/login" class="nav-link {% if request.path == '/login' %}active{% endif %}">Patient Login</a>
+        <a href="/register" class="nav-link {% if request.path == '/register' %}active{% endif %}">Register</a>
+        <span class="nav-divider" aria-hidden="true"></span>
+        <a href="/admin/login" class="nav-link {% if request.path == '/admin/login' %}active{% endif %}">Staff Portal</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>

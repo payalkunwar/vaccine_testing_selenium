@@ -1,0 +1,128 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal Login - Vaccine Scheduler Optimizer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}" />
+</head>
+<body>
+  {% include "_header.html" %}
+
+  <main class="auth-wrapper">
+    <div class="auth-shell auth-shell-compact">
+      <section class="auth-form-pane">
+        <div style="display: inline-flex; align-items: center; gap: 0.45rem; color: var(--color-primary); font-size: 0.8rem; font-weight: 600; margin-bottom: 0.65rem;">
+          {{ icon("lock", "icon icon-sm") }} HOSPITAL OPERATIONS CONSOLE
+        </div>
+        <h1 class="auth-title">Admin Portal Login</h1>
+        <p class="auth-subtitle">Restricted to authorized vaccination program administrators.</p>
+
+        <div id="adminLoginAlert" class="alert" role="alert">
+          {{ icon("alert-circle", "icon icon-sm") }}
+          <span data-alert-text></span>
+        </div>
+
+        <form id="adminLoginForm" novalidate>
+          <div class="form-group">
+            <label for="adminEmail">Administrator email</label>
+            <input
+              type="email"
+              id="adminEmail"
+              name="email"
+              class="form-control"
+              placeholder="admin@hospital.org"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="adminPassword">Password</label>
+            <div class="input-with-action">
+              <input
+                type="password"
+                id="adminPassword"
+                name="password"
+                class="form-control"
+                placeholder="Enter administrator password"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                class="input-action-btn"
+                data-toggle-password="adminPassword"
+                aria-label="Show password"
+                aria-pressed="false"
+              >
+                {{ icon("eye", "icon icon-sm") }}
+                {{ icon("eye-off", "icon icon-sm") }}
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="adminLoginBtn" class="btn btn-primary btn-lg btn-block">
+            Sign in to Admin Console
+          </button>
+        </form>
+
+        <div class="auth-footer-links">
+          <a href="/login">Patient login</a>
+          <a href="/">Back to overview</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  {% include "_footer.html" %}
+
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const adminAlert = document.getElementById("adminLoginAlert");
+    if (params.get("error")) {
+      window.VaccineUI.showAlert(adminAlert, params.get("error"));
+    }
+
+    const form = document.getElementById("adminLoginForm");
+    const submitBtn = document.getElementById("adminLoginBtn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      window.VaccineUI.clearAlert(adminAlert);
+
+      const email = document.getElementById("adminEmail").value.trim();
+      const password = document.getElementById("adminPassword").value;
+      if (!email || !password) {
+        window.VaccineUI.showAlert(adminAlert, "Administrator email and password are required.");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Verifying credentials...";
+
+      try {
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (!res.ok || data.status !== "success") {
+          window.VaccineUI.showAlert(adminAlert, data.message || "Admin authentication failed.");
+          return;
+        }
+        window.location.href = data.redirectTo || "/admin";
+      } catch (err) {
+        window.VaccineUI.showAlert(adminAlert, "Unable to reach the authentication server.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Sign in to Admin Console";
+      }
+    });
+  </script>
+</body>
+</html>

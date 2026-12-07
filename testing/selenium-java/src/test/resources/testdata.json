@@ -1,0 +1,86 @@
+{
+  "patientProfile": {
+    "fullName": "Aarav Sharma",
+    "dob": "1998-04-12",
+    "phone": "+919820011223",
+    "city": "Vashi",
+    "category": "young",
+    "vaccine": "Covaxin"
+  },
+  "priorityCategories": ["infant", "senior", "elder", "young"],
+  "vaccinesByCategory": {
+    "infant": [
+      "BCG",
+      "OPV",
+      "IPV",
+      "DTwP",
+      "Hepatitis B",
+      "Hib",
+      "Rotavirus",
+      "MMR",
+      "Varicella",
+      "Corbevax"
+    ],
+    "senior": [
+      "Covishield",
+      "Covaxin",
+      "Influenza",
+      "Pneumococcal",
+      "Typhoid",
+      "Hepatitis A/B"
+    ],
+    "elder": [
+      "Covishield",
+      "Covaxin",
+      "Influenza",
+      "Pneumococcal",
+      "Typhoid",
+      "Hepatitis A/B"
+    ],
+    "young": [
+      "Covishield",
+      "Covaxin",
+      "Sputnik",
+      "Influenza",
+      "Typhoid",
+      "Hepatitis A/B",
+      "MMR"
+    ]
+  },
+  "hospitalLimits": {
+    "infant": 10,
+    "senior": 10,
+    "elder": 5,
+    "young": 5
+  },
+  "priorityBatchUsers": [
+    {
+      "fullName": "QA Young Applicant",
+      "dob": "2001-08-20",
+      "category": "young",
+      "vaccine": "Sputnik",
+      "city": "Nerul"
+    },
+    {
+      "fullName": "QA Elder Applicant",
+      "dob": "1968-02-14",
+      "category": "elder",
+      "vaccine": "Influenza",
+      "city": "Nerul"
+    },
+    {
+      "fullName": "QA Senior Applicant",
+      "dob": "1952-11-03",
+      "category": "senior",
+      "vaccine": "Pneumococcal",
+      "city": "Nerul"
+    },
+    {
+      "fullName": "QA Infant Applicant",
+      "dob": "2025-09-10",
+      "category": "infant",
+      "vaccine": "BCG",
+      "city": "Nerul"
+    }
+  ]
+}

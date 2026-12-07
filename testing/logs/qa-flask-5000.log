@@ -1,0 +1,7 @@
+2026-12-07 20:54:06,149 [WARNING] __main__: SECRET_KEY is not set in environment; generated an ephemeral key for this process.
+2026-12-07 20:54:06,162 [INFO] db: Connected to MongoDB database 'vaccine_test'.
+ * Serving Flask app 'app'
+ * Debug mode: off
+Address already in use
+Port 5000 is in use by another program. Either identify and stop that program, or start the server with a different port.
+On macOS, try searching for and disabling 'AirPlay Receiver' in System Settings.

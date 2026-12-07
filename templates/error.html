@@ -1,0 +1,33 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Error {{ code }} - Vaccine Scheduler Optimizer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}" />
+</head>
+<body>
+  {% include "_header.html" %}
+
+  <main class="auth-wrapper">
+    <div class="auth-shell auth-shell-compact">
+      <section class="auth-form-pane" style="text-align: center;">
+        <div style="color: var(--status-danger-text); margin-bottom: 0.75rem;">
+          {{ icon("alert-circle", "icon icon-lg") }}
+        </div>
+        <h1 class="auth-title">HTTP {{ code }}</h1>
+        <p class="auth-subtitle">{{ message }}</p>
+        <div class="btn-row" style="justify-content: center;">
+          <a href="/" class="btn btn-primary">Return Home</a>
+          <a href="/login" class="btn btn-secondary">Patient Login</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  {% include "_footer.html" %}
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+</body>
+</html>

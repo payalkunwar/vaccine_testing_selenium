@@ -1,0 +1,309 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book Appointment - Vaccine Scheduler Optimizer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}" />
+</head>
+<body>
+  {% include "_header.html" %}
+
+  <main class="page-main">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Schedule Vaccination Appointment</h1>
+        <p class="page-subtitle">
+          Select patient details and city to reserve an available slot via priority allocation.
+        </p>
+      </div>
+      <a href="/dashboard" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    <div class="split-grid">
+      <section class="panel" aria-labelledby="bookingFormTitle">
+        <div class="panel-header">
+          <h2 id="bookingFormTitle" class="panel-title">
+            {{ icon("calendar", "icon") }} Appointment Request Form
+          </h2>
+        </div>
+
+        <div id="bookingAlert" class="alert" role="alert">
+          {{ icon("alert-circle", "icon icon-sm") }}
+          <span data-alert-text></span>
+        </div>
+
+        <form id="bookingForm" novalidate>
+          <div class="form-group">
+            <label for="fullName">Patient full name</label>
+            <input
+              type="text"
+              id="fullName"
+              class="form-control"
+              value="{{ default_full_name or '' }}"
+              placeholder="Enter patient full name"
+              required
+            />
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="dob">Date of birth</label>
+              <input type="date" id="dob" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+              <label for="category">Age category (priority tier)</label>
+              <select id="category" class="form-control">
+                <option value="infant">Infant (Priority 1)</option>
+                <option value="senior">Senior Citizen (Priority 2)</option>
+                <option value="elder">Elder (Priority 3)</option>
+                <option value="young">Young (Priority 4)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="vaccine">Preferred vaccine</label>
+            <select id="vaccine" class="form-control"></select>
+            <div class="field-hint">Options update automatically based on selected age category.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="city">City / locality</label>
+            <input
+              type="text"
+              id="city"
+              class="form-control"
+              list="cityOptions"
+              placeholder="Select or type city (e.g. Vashi, Nerul, Panvel)"
+              required
+            />
+            <datalist id="cityOptions"></datalist>
+            <div id="cityChips" class="chip-row" aria-label="Available cities"></div>
+          </div>
+
+          <div class="btn-row" style="margin-top: 1.25rem;">
+            <button type="submit" id="submitBookingBtn" class="btn btn-primary btn-lg">
+              Request Slot {{ icon("arrow-right", "icon icon-sm") }}
+            </button>
+            <a href="/dashboard" class="btn btn-ghost">Cancel</a>
+          </div>
+        </form>
+      </section>
+
+      <aside class="panel" aria-labelledby="hospitalsPreviewTitle">
+        <div class="panel-header">
+          <h2 id="hospitalsPreviewTitle" class="panel-title">
+            {{ icon("building-2", "icon") }} Available Hospitals
+          </h2>
+          <span id="hospitalCountBadge" class="status-badge status-scheduled">Loading</span>
+        </div>
+        <p class="page-subtitle" style="margin-top: 0; margin-bottom: 0.9rem;">
+          Live facility capacity from MongoDB for the selected city and age category.
+        </p>
+
+        <div id="availableHospitalsList" class="hospital-preview-list">
+          <div style="font-size: 0.88rem; color: var(--text-muted);">Loading hospital directory...</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  {% include "_footer.html" %}
+
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+  <script>
+    const vaccinesByCategory = {
+      infant: ["BCG", "OPV", "IPV", "DTwP", "Hepatitis B", "Hib", "Rotavirus", "MMR", "Varicella", "Corbevax"],
+      senior: ["Covishield", "Covaxin", "Influenza", "Pneumococcal", "Typhoid", "Hepatitis A/B"],
+      elder: ["Covishield", "Covaxin", "Influenza", "Pneumococcal", "Typhoid", "Hepatitis A/B"],
+      young: ["Covishield", "Covaxin", "Sputnik", "Influenza", "Typhoid", "Hepatitis A/B", "MMR"],
+    };
+
+    const categorySelect = document.getElementById("category");
+    const vaccineSelect = document.getElementById("vaccine");
+    const dobInput = document.getElementById("dob");
+    const cityInput = document.getElementById("city");
+    const cityOptions = document.getElementById("cityOptions");
+    const cityChips = document.getElementById("cityChips");
+    const hospitalsListEl = document.getElementById("availableHospitalsList");
+    const hospitalCountBadge = document.getElementById("hospitalCountBadge");
+    const bookingAlert = document.getElementById("bookingAlert");
+    const submitBtn = document.getElementById("submitBookingBtn");
+    const bookingForm = document.getElementById("bookingForm");
+
+    let allHospitals = [];
+
+    dobInput.max = new Date().toISOString().split("T")[0];
+
+    function updateVaccineOptions() {
+      const selectedCategory = categorySelect.value;
+      const vaccines = vaccinesByCategory[selectedCategory] || [];
+      vaccineSelect.innerHTML = "";
+      vaccines.forEach((v) => {
+        const option = document.createElement("option");
+        option.value = v;
+        option.textContent = v;
+        vaccineSelect.appendChild(option);
+      });
+      renderHospitalPreview();
+    }
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function renderHospitalPreview() {
+      const cityVal = cityInput.value.trim();
+      const cat = categorySelect.value;
+      let matching = allHospitals;
+
+      if (cityVal.length >= 2) {
+        const regex = new RegExp(`\\b${escapeRegex(cityVal)}\\b`, "i");
+        matching = allHospitals.filter((h) => regex.test(h.address || ""));
+      }
+
+      hospitalsListEl.innerHTML = "";
+      hospitalCountBadge.textContent = `${matching.length} found`;
+      hospitalCountBadge.className = matching.length > 0 ? "status-badge status-scheduled" : "status-badge status-unassigned";
+
+      if (matching.length === 0) {
+        const empty = document.createElement("div");
+        empty.style.fontSize = "0.86rem";
+        empty.style.color = "var(--text-secondary)";
+        empty.textContent = cityVal
+          ? `No registered hospitals matched "${cityVal}". You can still submit to log an unassigned request or choose an available city.`
+          : "No hospitals available.";
+        hospitalsListEl.appendChild(empty);
+        return;
+      }
+
+      matching.slice(0, 12).forEach((h) => {
+        const item = document.createElement("div");
+        item.className = "hospital-preview-item";
+
+        const used = (h.usedByCategory && h.usedByCategory[cat]) || 0;
+        const limit = (h.limits && h.limits[cat]) || 0;
+        const catRemaining = Math.max(0, limit - used);
+
+        const title = document.createElement("h4");
+        title.textContent = h.hospitalName;
+        item.appendChild(title);
+
+        const addr = document.createElement("div");
+        addr.className = "hospital-preview-meta";
+        addr.textContent = h.address;
+        item.appendChild(addr);
+
+        const cap = document.createElement("div");
+        cap.className = "hospital-preview-meta";
+        cap.style.marginTop = "0.35rem";
+        cap.textContent = `${h.ownershipType} · ${cat} slots remaining: ${catRemaining}/${limit} · Total open: ${h.remaining}/${h.totalLimit}`;
+        item.appendChild(cap);
+
+        hospitalsListEl.appendChild(item);
+      });
+
+      if (matching.length > 12) {
+        const more = document.createElement("div");
+        more.style.fontSize = "0.8rem";
+        more.style.color = "var(--text-muted)";
+        more.textContent = `Showing 12 of ${matching.length} matching hospitals.`;
+        hospitalsListEl.appendChild(more);
+      }
+    }
+
+    async function loadAvailableHospitals() {
+      try {
+        const res = await fetch("/api/hospitals/available");
+        if (!res.ok) return;
+        const data = await res.json();
+        allHospitals = data.hospitals || [];
+        const cities = data.cities || [];
+
+        cityOptions.innerHTML = "";
+        cityChips.innerHTML = "";
+
+        cities.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c;
+          cityOptions.appendChild(opt);
+        });
+
+        cities.slice(0, 8).forEach((c) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip-btn";
+          chip.textContent = c;
+          chip.addEventListener("click", () => {
+            cityInput.value = c;
+            document.querySelectorAll("#cityChips .chip-btn").forEach((el) => el.classList.remove("active"));
+            chip.classList.add("active");
+            renderHospitalPreview();
+          });
+          cityChips.appendChild(chip);
+        });
+
+        renderHospitalPreview();
+      } catch (err) {
+        hospitalsListEl.textContent = "Unable to load hospital preview.";
+      }
+    }
+
+    updateVaccineOptions();
+    categorySelect.addEventListener("change", updateVaccineOptions);
+    cityInput.addEventListener("input", renderHospitalPreview);
+    loadAvailableHospitals();
+
+    bookingForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      window.VaccineUI.clearAlert(bookingAlert);
+
+      const userData = {
+        fullName: document.getElementById("fullName").value.trim(),
+        dob: dobInput.value,
+        category: categorySelect.value,
+        vaccine: vaccineSelect.value,
+        city: cityInput.value.trim(),
+      };
+
+      if (!userData.fullName || userData.fullName.length < 2) {
+        window.VaccineUI.showAlert(bookingAlert, "Please enter a valid patient full name.");
+        return;
+      }
+      if (!userData.dob) {
+        window.VaccineUI.showAlert(bookingAlert, "Please select a valid date of birth.");
+        return;
+      }
+      if (!userData.city || userData.city.length < 2) {
+        window.VaccineUI.showAlert(bookingAlert, "Please enter a city name.");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Scheduling appointment...";
+
+      try {
+        const res = await fetch("/api/book", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(userData),
+        });
+        const result = await res.json();
+        if (!res.ok || result.status !== "success") {
+          window.VaccineUI.showAlert(bookingAlert, result.message || "Failed to submit booking.");
+          return;
+        }
+        window.location.href = `/result?bookingId=${encodeURIComponent(result.bookingId)}`;
+      } catch (err) {
+        window.VaccineUI.showAlert(bookingAlert, "Error communicating with scheduling server.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Request Slot";
+      }
+    });
+  </script>
+</body>
+</html>

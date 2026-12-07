@@ -1,0 +1,42 @@
+2026-12-07 21:33:49 [main] INFO  listeners.TestListener - Initialized ExtentReports at /Users/payalkunwar/Downloads/vaccine/testing/reports/ExtentReport.html
+2026-12-07 21:33:49 [main] INFO  utils.MongoTestHelper - Connected MongoTestHelper to isolated test DB 'vaccine_test'
+2026-12-07 21:33:49 [main] INFO  utils.MongoTestHelper - Cleared bookings in isolated test DB 'vaccine_test'.
+2026-12-07 21:33:50 [main] INFO  tests.VaccineSchedulerTests - Configured suite against baseUrl=http://127.0.0.1:52998 and isolated DB=vaccine_test
+2026-12-07 21:33:50 [main] INFO  utils.DriverFactory - Initializing chrome WebDriver (headless=false)
+2026-12-07 21:33:51 [main] INFO  listeners.TestListener - ===== START TEST: tc01VerifyApplicationLaunch (TC_01: Verify Application Launch and Landing Page UI) =====
+2026-12-07 21:33:51 [main] INFO  tests.VaccineSchedulerTests - Navigating to http://127.0.0.1:52998
+2026-12-07 21:33:53 [main] INFO  utils.ScreenshotUtils - Captured screenshot: /Users/payalkunwar/Downloads/vaccine/testing/screenshots/TC_01_Application_Launch_20261207_213352.png
+2026-12-07 21:33:53 [main] INFO  listeners.TestListener - ===== PASS TEST: tc01VerifyApplicationLaunch (1419 ms) =====
+2026-12-07 21:33:53 [main] INFO  utils.DriverFactory - WebDriver closed cleanly.
+2026-12-07 21:33:53 [main] INFO  utils.DriverFactory - Initializing chrome WebDriver (headless=false)
+2026-12-07 21:33:53 [main] INFO  listeners.TestListener - ===== START TEST: tc02VerifyEmptyFormSubmission (TC_02: Verify Empty Form Submission Validation and No DB Insertion) =====
+2026-12-07 21:34:03 [main] INFO  tests.VaccineSchedulerTests - Observed validation message for empty name: Please enter a valid patient full name.
+2026-12-07 21:34:05 [main] INFO  tests.VaccineSchedulerTests - Observed validation message for empty DOB: Please select a valid date of birth.
+2026-12-07 21:34:05 [main] INFO  utils.ScreenshotUtils - Captured screenshot: /Users/payalkunwar/Downloads/vaccine/testing/screenshots/TC_02_Empty_Form_Validation_20261207_213405.png
+2026-12-07 21:34:05 [main] INFO  listeners.TestListener - ===== PASS TEST: tc02VerifyEmptyFormSubmission (12034 ms) =====
+2026-12-07 21:34:05 [main] INFO  utils.DriverFactory - WebDriver closed cleanly.
+2026-12-07 21:34:05 [main] INFO  utils.DriverFactory - Initializing chrome WebDriver (headless=false)
+2026-12-07 21:34:06 [main] INFO  listeners.TestListener - ===== START TEST: tc03VerifyVaccineDropdown (TC_03: Verify Vaccine Dropdown Options Against Application Mapping) =====
+2026-12-07 21:34:15 [main] INFO  tests.VaccineSchedulerTests - Infant vaccine options observed: [BCG, OPV, IPV, DTwP, Hepatitis B, Hib, Rotavirus, MMR, Varicella, Corbevax]
+2026-12-07 21:34:16 [main] INFO  utils.ScreenshotUtils - Captured screenshot: /Users/payalkunwar/Downloads/vaccine/testing/screenshots/TC_03_Vaccine_Dropdown_20261207_213416.png
+2026-12-07 21:34:16 [main] INFO  listeners.TestListener - ===== PASS TEST: tc03VerifyVaccineDropdown (9809 ms) =====
+2026-12-07 21:34:16 [main] INFO  utils.DriverFactory - WebDriver closed cleanly.
+2026-12-07 21:34:16 [main] INFO  utils.DriverFactory - Initializing chrome WebDriver (headless=false)
+2026-12-07 21:34:17 [main] INFO  listeners.TestListener - ===== START TEST: tc04VerifyCategoryChange (TC_04: Verify Dynamic Vaccine Dropdown Updates on Category Change) =====
+2026-12-07 21:34:28 [main] INFO  tests.VaccineSchedulerTests - Category 'infant' -> vaccine options: [BCG, OPV, IPV, DTwP, Hepatitis B, Hib, Rotavirus, MMR, Varicella, Corbevax]
+2026-12-07 21:34:29 [main] INFO  tests.VaccineSchedulerTests - Category 'senior' -> vaccine options: [Covishield, Covaxin, Influenza, Pneumococcal, Typhoid, Hepatitis A/B]
+2026-12-07 21:34:30 [main] INFO  tests.VaccineSchedulerTests - Category 'elder' -> vaccine options: [Covishield, Covaxin, Influenza, Pneumococcal, Typhoid, Hepatitis A/B]
+2026-12-07 21:34:31 [main] INFO  tests.VaccineSchedulerTests - Category 'young' -> vaccine options: [Covishield, Covaxin, Sputnik, Influenza, Typhoid, Hepatitis A/B, MMR]
+2026-12-07 21:34:31 [main] INFO  utils.ScreenshotUtils - Captured screenshot: /Users/payalkunwar/Downloads/vaccine/testing/screenshots/TC_04_Category_Change_20261207_213431.png
+2026-12-07 21:34:31 [main] INFO  listeners.TestListener - ===== PASS TEST: tc04VerifyCategoryChange (14260 ms) =====
+2026-12-07 21:34:31 [main] INFO  utils.DriverFactory - WebDriver closed cleanly.
+2026-12-07 21:34:31 [main] INFO  utils.DriverFactory - Initializing chrome WebDriver (headless=false)
+2026-12-07 21:34:32 [main] INFO  listeners.TestListener - ===== START TEST: tc05VerifyBookingSubmission (TC_05: Verify Valid Booking Submission and MongoDB Persistence) =====
+2026-12-07 21:34:32 [main] INFO  utils.MongoTestHelper - Cleared bookings in isolated test DB 'vaccine_test'.
+2026-12-07 21:34:45 [main] INFO  tests.VaccineSchedulerTests - Available hospitals observed for city 'Vashi': [Cloudnine Hospital, Vashi Municipal Hospital, ESIS Hospital, NMMC General Hospital, Vashi]
+2026-12-07 21:34:47 [main] INFO  utils.ScreenshotUtils - Captured screenshot: /Users/payalkunwar/Downloads/vaccine/testing/screenshots/TC_05_Booking_Confirmation_20261207_213447.png
+2026-12-07 21:34:47 [main] INFO  listeners.TestListener - ===== PASS TEST: tc05VerifyBookingSubmission (15221 ms) =====
+2026-12-07 21:34:47 [main] INFO  utils.DriverFactory - WebDriver closed cleanly.
+2026-12-07 21:34:47 [main] INFO  utils.DriverFactory - Initializing chrome WebDriver (headless=false)
+2026-12-07 21:34:48 [main] INFO  listeners.TestListener - ===== START TEST: tc06VerifyAppointmentSchedule (TC_06: Verify DSA Priority Queue Scheduling, Capacity, and Persistence) =====
+2026-12-07 21:34:48 [main] INFO  utils.MongoTestHelper - Cleared bookings in isolated test DB 'vaccine_test'.

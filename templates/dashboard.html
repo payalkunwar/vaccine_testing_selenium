@@ -1,0 +1,271 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patient Dashboard - Vaccine Scheduler Optimizer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}" />
+</head>
+<body>
+  {% include "_header.html" %}
+
+  <main class="page-main">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">
+          Welcome, <span id="userFullName">{{ session_user.fullName if session_user else 'Patient' }}</span>
+        </h1>
+        <p class="page-subtitle">
+          Account: <strong id="userEmail">{{ session_user.email if session_user else '-' }}</strong>
+          &middot; Patient ID: <code id="userId">{{ session_user.userId if session_user else '-' }}</code>
+        </p>
+      </div>
+      <div class="btn-row">
+        <a href="/book" class="btn btn-primary" id="newBookingBtn">
+          {{ icon("plus", "icon icon-sm") }} Book Appointment
+        </a>
+      </div>
+    </div>
+
+    <section class="kpi-grid" aria-label="Appointment summary">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Appointments {{ icon("calendar", "icon icon-sm") }}</div>
+        <div class="kpi-value" id="statTotal">-</div>
+        <div class="kpi-meta">Linked to your account</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Scheduled {{ icon("check-circle", "icon icon-sm") }}</div>
+        <div class="kpi-value" id="statScheduled">-</div>
+        <div class="kpi-meta">Confirmed hospital slots</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Pending / Unassigned {{ icon("clock", "icon icon-sm") }}</div>
+        <div class="kpi-value" id="statPending">-</div>
+        <div class="kpi-meta">Awaiting queue or capacity</div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="appointmentsHeading">
+      <div class="panel-header">
+        <h2 id="appointmentsHeading" class="panel-title">
+          {{ icon("calendar", "icon") }} My Vaccination Appointments
+        </h2>
+        <button type="button" id="refreshBookingsBtn" class="btn btn-secondary btn-sm">
+          {{ icon("refresh-cw", "icon icon-sm") }} Refresh
+        </button>
+      </div>
+
+      <div id="dashboardAlert" class="alert" role="alert">
+        {{ icon("alert-circle", "icon icon-sm") }}
+        <span data-alert-text></span>
+      </div>
+
+      <div id="bookingsContainer" class="table-responsive">
+        <p style="padding: 1rem; margin: 0; color: var(--text-muted); font-size: 0.9rem;">
+          Loading your appointments...
+        </p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="claimHeading">
+      <div class="panel-header">
+        <h2 id="claimHeading" class="panel-title">
+          {{ icon("link-2", "icon") }} Link Prior Unclaimed Booking
+        </h2>
+      </div>
+      <p class="page-subtitle" style="margin-top: 0; margin-bottom: 1rem;">
+        If you submitted a booking before registering an account, verify your exact date of birth,
+        city, and vaccine to attach that record to your profile.
+      </p>
+
+      <div id="claimAlert" class="alert" role="alert">
+        {{ icon("alert-circle", "icon icon-sm") }}
+        <span data-alert-text></span>
+      </div>
+
+      <form id="claimForm" class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end;" novalidate>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="claimDob">Date of birth</label>
+          <input type="date" id="claimDob" class="form-control" required />
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="claimCity">City</label>
+          <input type="text" id="claimCity" class="form-control" placeholder="e.g. Vashi" required />
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="claimVaccine">Vaccine</label>
+          <input type="text" id="claimVaccine" class="form-control" placeholder="e.g. Covaxin" required />
+        </div>
+        <div>
+          <button type="submit" id="claimBtn" class="btn btn-secondary btn-block">
+            Verify &amp; Link Record
+          </button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  {% include "_footer.html" %}
+
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+  <script>
+    const bookingsContainer = document.getElementById("bookingsContainer");
+    const dashboardAlert = document.getElementById("dashboardAlert");
+    const claimAlert = document.getElementById("claimAlert");
+
+    function createCell(text) {
+      const td = document.createElement("td");
+      td.textContent = text || "-";
+      return td;
+    }
+
+    function updateSummary(bookings) {
+      const total = bookings.length;
+      const scheduled = bookings.filter((b) => b.status === "scheduled").length;
+      const pending = bookings.filter((b) => b.status === "pending" || b.status === "unassigned").length;
+      document.getElementById("statTotal").textContent = String(total);
+      document.getElementById("statScheduled").textContent = String(scheduled);
+      document.getElementById("statPending").textContent = String(pending);
+    }
+
+    async function loadBookings() {
+      window.VaccineUI.clearAlert(dashboardAlert);
+      try {
+        const res = await fetch("/api/my-bookings");
+        if (res.status === 401) {
+          window.location.href = "/login";
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok || data.status !== "success") {
+          window.VaccineUI.showAlert(dashboardAlert, data.message || "Failed to load appointments.");
+          return;
+        }
+
+        const bookings = data.bookings || [];
+        updateSummary(bookings);
+        bookingsContainer.innerHTML = "";
+
+        if (bookings.length === 0) {
+          const empty = document.createElement("div");
+          empty.style.padding = "1.5rem";
+          empty.style.color = "var(--text-secondary)";
+          empty.style.fontSize = "0.9rem";
+          empty.textContent = "No appointments linked to your account yet. Select 'Book Appointment' to schedule a slot.";
+          bookingsContainer.appendChild(empty);
+          return;
+        }
+
+        const table = document.createElement("table");
+        table.className = "data-table";
+
+        const thead = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        ["Patient", "Category", "Vaccine", "City", "Assigned Hospital", "Date & Time", "Status", "Actions"].forEach((col) => {
+          const th = document.createElement("th");
+          th.textContent = col;
+          headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        bookings.forEach((b) => {
+          const tr = document.createElement("tr");
+          tr.appendChild(createCell(b.fullName));
+          tr.appendChild(createCell(b.category));
+          tr.appendChild(createCell(b.vaccine));
+          tr.appendChild(createCell(b.city));
+          tr.appendChild(createCell(b.suggestedHospital));
+          tr.appendChild(createCell(b.scheduledTime));
+
+          const statusTd = document.createElement("td");
+          statusTd.appendChild(window.VaccineUI.createStatusBadge(b.status));
+          tr.appendChild(statusTd);
+
+          const actionsTd = document.createElement("td");
+          const row = document.createElement("div");
+          row.className = "btn-row";
+
+          const viewLink = document.createElement("a");
+          viewLink.href = `/result?bookingId=${encodeURIComponent(b.bookingId)}`;
+          viewLink.className = "btn btn-secondary btn-sm";
+          viewLink.textContent = "View";
+          row.appendChild(viewLink);
+
+          if (b.status !== "cancelled") {
+            const cancelBtn = document.createElement("button");
+            cancelBtn.type = "button";
+            cancelBtn.className = "btn btn-danger-outline btn-sm";
+            cancelBtn.textContent = "Cancel";
+            cancelBtn.addEventListener("click", () => cancelBooking(b.bookingId));
+            row.appendChild(cancelBtn);
+          }
+
+          actionsTd.appendChild(row);
+          tr.appendChild(actionsTd);
+          tbody.appendChild(tr);
+        });
+
+        table.appendChild(tbody);
+        bookingsContainer.appendChild(table);
+      } catch (err) {
+        window.VaccineUI.showAlert(dashboardAlert, "Unable to connect to the server.");
+      }
+    }
+
+    async function cancelBooking(bookingId) {
+      window.VaccineUI.clearAlert(dashboardAlert);
+      try {
+        const res = await fetch(`/api/bookings/${encodeURIComponent(bookingId)}/cancel`, {
+          method: "POST",
+        });
+        const data = await res.json();
+        if (!res.ok || data.status !== "success") {
+          window.VaccineUI.showAlert(dashboardAlert, data.message || "Could not cancel appointment.");
+          return;
+        }
+        window.VaccineUI.showAlert(dashboardAlert, "Appointment cancelled successfully.", "success");
+        await loadBookings();
+      } catch (err) {
+        window.VaccineUI.showAlert(dashboardAlert, "Error cancelling appointment.");
+      }
+    }
+
+    document.getElementById("claimForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      window.VaccineUI.clearAlert(claimAlert);
+
+      const dob = document.getElementById("claimDob").value;
+      const city = document.getElementById("claimCity").value.trim();
+      const vaccine = document.getElementById("claimVaccine").value.trim();
+      if (!dob || !city || !vaccine) {
+        window.VaccineUI.showAlert(claimAlert, "Date of birth, city, and vaccine are all required.");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/bookings/claim", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dob, city, vaccine }),
+        });
+        const data = await res.json();
+        if (!res.ok || data.status !== "success") {
+          window.VaccineUI.showAlert(claimAlert, data.message || "No matching unclaimed booking found.");
+          return;
+        }
+        window.VaccineUI.showAlert(claimAlert, data.message, "success");
+        document.getElementById("claimForm").reset();
+        await loadBookings();
+      } catch (err) {
+        window.VaccineUI.showAlert(claimAlert, "Error verifying legacy booking.");
+      }
+    });
+
+    document.getElementById("refreshBookingsBtn").addEventListener("click", loadBookings);
+    loadBookings();
+  </script>
+</body>
+</html>

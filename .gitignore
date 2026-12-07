@@ -1,0 +1,30 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Virtual Environments
+.venv/
+venv/
+env/
+
+# Python Cache & Test Artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+test_screenshots/
+tests/screenshots/
+
+# Database Backups & OS Metadata
+backups/
+*.bson
+*.metadata.json
+.DS_Store
+
+# QA Build & Node Artifacts
+testing/selenium-java/target/
+testing/cypress/node_modules/
+.ci-venv/
+.ci-flask.pid

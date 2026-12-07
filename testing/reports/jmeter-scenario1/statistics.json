@@ -1,0 +1,50 @@
+{
+  "Total" : {
+    "transaction" : "Total",
+    "sampleCount" : 200,
+    "errorCount" : 0,
+    "errorPct" : 0.0,
+    "meanResTime" : 3.1899999999999995,
+    "medianResTime" : 3.0,
+    "minResTime" : 1.0,
+    "maxResTime" : 31.0,
+    "pct1ResTime" : 5.0,
+    "pct2ResTime" : 6.0,
+    "pct3ResTime" : 6.990000000000009,
+    "throughput" : 42.19409282700422,
+    "receivedKBytesPerSec" : 216.18291798523205,
+    "sentKBytesPerSec" : 4.9446202531645564
+  },
+  "GET Health Check (/api/health)" : {
+    "transaction" : "GET Health Check (/api/health)",
+    "sampleCount" : 100,
+    "errorCount" : 0,
+    "errorPct" : 0.0,
+    "meanResTime" : 2.8899999999999992,
+    "medianResTime" : 3.0,
+    "minResTime" : 2.0,
+    "maxResTime" : 5.0,
+    "pct1ResTime" : 4.0,
+    "pct2ResTime" : 4.0,
+    "pct3ResTime" : 5.0,
+    "throughput" : 21.24946876328092,
+    "receivedKBytesPerSec" : 6.785719028899277,
+    "sentKBytesPerSec" : 2.5939292923926898
+  },
+  "GET Landing Page (/)" : {
+    "transaction" : "GET Landing Page (/)",
+    "sampleCount" : 100,
+    "errorCount" : 0,
+    "errorPct" : 0.0,
+    "meanResTime" : 3.489999999999999,
+    "medianResTime" : 3.0,
+    "minResTime" : 1.0,
+    "maxResTime" : 31.0,
+    "pct1ResTime" : 6.0,
+    "pct2ResTime" : 6.0,
+    "pct3ResTime" : 30.759999999999877,
+    "throughput" : 21.105951878429714,
+    "receivedKBytesPerSec" : 209.5342839805825,
+    "sentKBytesPerSec" : 2.3702973300970873
+  }
+}

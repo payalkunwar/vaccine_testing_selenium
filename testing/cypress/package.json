@@ -1,0 +1,12 @@
+{
+  "name": "vaccine-scheduler-cypress",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "cy:run": "env -u ELECTRON_RUN_AS_NODE cypress run --browser chrome --headless",
+    "cy:open": "env -u ELECTRON_RUN_AS_NODE cypress open"
+  },
+  "devDependencies": {
+    "cypress": "^16.5.0"
+  }
+}

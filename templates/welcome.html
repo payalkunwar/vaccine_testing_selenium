@@ -1,0 +1,180 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vaccine Scheduler Optimizer - Immunization Appointment Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}" />
+</head>
+<body>
+  {% include "_header.html" %}
+
+  <section class="hero-section">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-eyebrow">
+          {{ icon("activity", "icon icon-sm") }}
+          Priority-Queue Hospital Allocation
+        </div>
+        <h1 class="hero-title">Welcome to Vaccine Scheduler Optimizer</h1>
+        <p class="hero-copy">
+          A structured immunization scheduling platform that matches patients with nearby hospitals
+          in their city, balances facility capacity, and assigns conflict-free appointment slots
+          according to clinical priority order.
+        </p>
+
+        <div class="btn-row">
+          {% if session_user %}
+            {% if session_user.role == 'admin' %}
+              <a href="/admin" class="btn btn-primary btn-lg" id="goAdminBtn">
+                Open Admin Console {{ icon("arrow-right", "icon icon-sm") }}
+              </a>
+            {% else %}
+              <a href="/dashboard" class="btn btn-primary btn-lg" id="goDashboardBtn">
+                Go to Patient Dashboard {{ icon("arrow-right", "icon icon-sm") }}
+              </a>
+              <a href="/book" class="btn btn-secondary btn-lg" id="bookBtn">
+                Book Appointment
+              </a>
+            {% endif %}
+          {% else %}
+            <a href="/login" class="btn btn-primary btn-lg" id="loginNavBtn">
+              Patient Login {{ icon("arrow-right", "icon icon-sm") }}
+            </a>
+            <a href="/register" class="btn btn-secondary btn-lg" id="registerNavBtn">
+              Register Account
+            </a>
+            <a href="/admin/login" class="btn btn-ghost btn-lg" id="adminLoginNavBtn">
+              Staff Login
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="workflow-card" aria-label="Clinical scheduling workflow">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.9rem;">
+          <strong style="font-size: 0.9rem; color: var(--text-primary);">Appointment Allocation Pipeline</strong>
+          <span class="status-badge status-scheduled">Min-Heap Active</span>
+        </div>
+
+        <div class="workflow-step">
+          <span class="step-index">1</span>
+          <div>
+            <strong style="font-size: 0.9rem;">Authenticated Intake</strong>
+            <div style="font-size: 0.82rem; color: var(--text-secondary);">
+              Patients register securely and submit city, age category, and preferred vaccine.
+            </div>
+          </div>
+        </div>
+
+        <div class="workflow-step">
+          <span class="step-index">2</span>
+          <div>
+            <strong style="font-size: 0.9rem;">Priority Queue Ranking</strong>
+            <div style="font-size: 0.82rem; color: var(--text-secondary);">
+              Requests are ordered via Python <code>heapq</code>: Infant &rarr; Senior &rarr; Elder &rarr; Young.
+            </div>
+          </div>
+        </div>
+
+        <div class="workflow-step">
+          <span class="step-index">3</span>
+          <div>
+            <strong style="font-size: 0.9rem;">Capacity-Verified Slot Assignment</strong>
+            <div style="font-size: 0.82rem; color: var(--text-secondary);">
+              Assigns a matching-city hospital with open capacity during 09:00&ndash;17:00 hours.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="page-main">
+    <section aria-labelledby="howItWorksHeading">
+      <div class="page-header" style="margin-bottom: 1rem;">
+        <div>
+          <h2 id="howItWorksHeading" class="page-title" style="font-size: 1.25rem;">How the System Works</h2>
+          <p class="page-subtitle">Transparent appointment allocation backed by hospital capacity tracking.</p>
+        </div>
+      </div>
+
+      <div class="steps-3col">
+        <div class="feature-tile">
+          <div class="feature-icon">{{ icon("user", "icon") }}</div>
+          <h3 style="margin: 0 0 0.4rem; font-size: 1rem;">Patient Registration</h3>
+          <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);">
+            Create an authenticated profile to book appointments, inspect assigned hospitals, or link prior unclaimed records.
+          </p>
+        </div>
+
+        <div class="feature-tile">
+          <div class="feature-icon">{{ icon("building-2", "icon") }}</div>
+          <h3 style="margin: 0 0 0.4rem; font-size: 1rem;">City Hospital Matching</h3>
+          <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);">
+            Matches your city against active municipal and private hospital records using round-robin load balancing.
+          </p>
+        </div>
+
+        <div class="feature-tile">
+          <div class="feature-icon">{{ icon("clock", "icon") }}</div>
+          <h3 style="margin: 0 0 0.4rem; font-size: 1rem;">Non-Conflicting Slots</h3>
+          <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);">
+            Allocates 15-minute intervals within operating hours so no two patients receive overlapping timestamps at the same facility.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top: 1.5rem;" aria-labelledby="policyHeading">
+      <div class="panel-header">
+        <h2 id="policyHeading" class="panel-title">
+          {{ icon("calendar", "icon") }} Standardized Priority Tiers &amp; Hospital Capacity Policy
+        </h2>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Priority Tier</th>
+              <th>Age Category</th>
+              <th>Per-Hospital Capacity Limit</th>
+              <th>Slot Interval Policy</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="status-badge status-scheduled">Tier 1 (Highest)</span></td>
+              <td><strong>Infant</strong></td>
+              <td>10 appointments / hospital</td>
+              <td>15-minute sequential slots (09:00&ndash;17:00)</td>
+            </tr>
+            <tr>
+              <td><span class="status-badge status-info" style="background: var(--status-info-bg); color: var(--status-info-text); border-color: var(--status-info-border);">Tier 2</span></td>
+              <td><strong>Senior</strong></td>
+              <td>10 appointments / hospital</td>
+              <td>15-minute sequential slots (09:00&ndash;17:00)</td>
+            </tr>
+            <tr>
+              <td><span class="status-badge status-pending">Tier 3</span></td>
+              <td><strong>Elder</strong></td>
+              <td>5 appointments / hospital</td>
+              <td>15-minute sequential slots (09:00&ndash;17:00)</td>
+            </tr>
+            <tr>
+              <td><span class="status-badge" style="background: var(--bg-subtle); color: var(--text-secondary); border-color: var(--border-strong);">Tier 4</span></td>
+              <td><strong>Young</strong></td>
+              <td>5 appointments / hospital</td>
+              <td>15-minute sequential slots (09:00&ndash;17:00)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  {% include "_footer.html" %}
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+</body>
+</html>

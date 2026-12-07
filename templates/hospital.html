@@ -1,0 +1,154 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Appointment Confirmation - Vaccine Scheduler Optimizer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}" />
+</head>
+<body>
+  {% include "_header.html" %}
+
+  <main class="page-main">
+    <section class="panel result-sheet" aria-labelledby="confirmationTitle">
+      <div class="panel-header">
+        <div>
+          <h1 id="confirmationTitle" class="page-title" style="font-size: 1.3rem;">
+            Appointment Confirmation
+          </h1>
+          <p class="page-subtitle">
+            Reference ID: <code id="bookingRef">-</code>
+          </p>
+        </div>
+        <span id="bookingStatus" class="status-badge status-pending">pending</span>
+      </div>
+
+      <div id="resultAlert" class="alert" role="alert">
+        {{ icon("alert-circle", "icon icon-sm") }}
+        <span data-alert-text></span>
+      </div>
+
+      <div class="detail-grid">
+        <div>
+          <div class="detail-item-label">Patient Name</div>
+          <div class="detail-item-value" id="uName">-</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Age Category</div>
+          <div class="detail-item-value" id="category" style="text-transform: capitalize;">-</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Selected Vaccine</div>
+          <div class="detail-item-value" id="vaccine">-</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Requested City</div>
+          <div class="detail-item-value" id="city">-</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Assigned Hospital</div>
+          <div class="detail-item-value" id="hospitalName">-</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Appointment Date</div>
+          <div class="detail-item-value" id="scheduleDate">-</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Appointment Time</div>
+          <div class="detail-item-value" id="scheduleTime">-</div>
+        </div>
+        <div>
+          <div class="detail-item-label">Date of Birth</div>
+          <div class="detail-item-value" id="dobValue">-</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 1rem; padding: 0.85rem 1rem; background: var(--bg-canvas); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);">
+        <div class="detail-item-label">Scheduling Policy Note</div>
+        <div id="slotReason" style="margin-top: 0.25rem; font-size: 0.88rem; color: var(--text-secondary);">
+          Loading allocation details...
+        </div>
+      </div>
+
+      <div class="btn-row no-print" style="margin-top: 1.5rem;">
+        <a href="/dashboard" class="btn btn-primary">Return to Dashboard</a>
+        <a href="/book" class="btn btn-secondary">Book Another Appointment</a>
+        <button type="button" id="printBtn" class="btn btn-ghost">
+          {{ icon("printer", "icon icon-sm") }} Print Confirmation
+        </button>
+      </div>
+    </section>
+  </main>
+
+  {% include "_footer.html" %}
+
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const pathBookingId = "{{ booking_id or '' }}";
+    const bookingId = params.get("bookingId") || pathBookingId;
+    const userName = params.get("user");
+    const resultAlert = document.getElementById("resultAlert");
+
+    function renderBooking(data) {
+      document.getElementById("bookingRef").textContent = data.bookingId || "-";
+      document.getElementById("uName").textContent = data.fullName || "-";
+      document.getElementById("category").textContent = data.category || "-";
+      document.getElementById("vaccine").textContent = data.vaccine || "-";
+      document.getElementById("city").textContent = data.city || "-";
+      document.getElementById("dobValue").textContent = data.dob || "-";
+      document.getElementById("hospitalName").textContent = data.suggestedHospital || "Not Assigned Yet";
+
+      const rawTs = (data.scheduledTime || "-").trim();
+      if (rawTs.includes(" ")) {
+        const parts = rawTs.split(" ");
+        document.getElementById("scheduleDate").textContent = parts[0];
+        document.getElementById("scheduleTime").textContent = parts[1];
+      } else {
+        document.getElementById("scheduleDate").textContent = rawTs === "-" ? "Pending" : rawTs;
+        document.getElementById("scheduleTime").textContent = rawTs;
+      }
+
+      const status = (data.status || "pending").toLowerCase();
+      const badge = document.getElementById("bookingStatus");
+      badge.className = `status-badge status-${status}`;
+      badge.textContent = status;
+
+      document.getElementById("slotReason").textContent =
+        data.slotReason || "Processed through priority queue allocation.";
+    }
+
+    async function loadResult() {
+      let endpoint = null;
+      if (bookingId) {
+        endpoint = `/api/bookings/${encodeURIComponent(bookingId)}`;
+      } else if (userName) {
+        endpoint = `/api/getUser/${encodeURIComponent(userName)}`;
+      } else {
+        window.VaccineUI.showAlert(resultAlert, "No booking identifier provided.");
+        return;
+      }
+
+      try {
+        const res = await fetch(endpoint);
+        if (res.status === 401) {
+          window.location.href = "/login";
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok || data.status === "error") {
+          window.VaccineUI.showAlert(resultAlert, data.message || "Unable to load booking details.");
+          return;
+        }
+        renderBooking(data.booking || data);
+      } catch (err) {
+        window.VaccineUI.showAlert(resultAlert, "Unable to load appointment details from the server.");
+      }
+    }
+
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+    loadResult();
+  </script>
+</body>
+</html>

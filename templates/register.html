@@ -1,0 +1,194 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account - Vaccine Scheduler Optimizer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}" />
+</head>
+<body>
+  {% include "_header.html" %}
+
+  <main class="auth-wrapper">
+    <div class="auth-shell">
+      <aside class="auth-aside">
+        <div>
+          <span class="auth-aside-badge">
+            {{ icon("shield-plus", "icon icon-sm") }} Patient Registration
+          </span>
+          <h2>Create your vaccination account</h2>
+          <p>
+            Your account keeps your booking history, assigned hospital details, and
+            appointment confirmations in one secure portal.
+          </p>
+        </div>
+        <ul class="auth-checklist">
+          <li>{{ icon("check-circle", "icon icon-sm") }} Unique email verification &amp; hashed credentials</li>
+          <li>{{ icon("check-circle", "icon icon-sm") }} Instant access to city hospital availability</li>
+          <li>{{ icon("check-circle", "icon icon-sm") }} Safe linking for prior legacy bookings</li>
+        </ul>
+      </aside>
+
+      <section class="auth-form-pane">
+        <h1 class="auth-title">Create Patient Account</h1>
+        <p class="auth-subtitle">Complete all fields below to register.</p>
+
+        <div id="registerAlert" class="alert" role="alert">
+          {{ icon("alert-circle", "icon icon-sm") }}
+          <span data-alert-text></span>
+        </div>
+
+        <form id="registerForm" novalidate>
+          <div class="form-group">
+            <label for="fullName">Full name</label>
+            <input
+              type="text"
+              id="fullName"
+              name="fullName"
+              class="form-control"
+              placeholder="Enter full name"
+              autocomplete="name"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email address</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              class="form-control"
+              placeholder="name@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="input-with-action">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                class="form-control"
+                placeholder="Minimum 8 characters"
+                autocomplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                class="input-action-btn"
+                data-toggle-password="password"
+                aria-label="Show password"
+                aria-pressed="false"
+              >
+                {{ icon("eye", "icon icon-sm") }}
+                {{ icon("eye-off", "icon icon-sm") }}
+              </button>
+            </div>
+            <div class="field-hint">Use at least 8 characters.</div>
+          </div>
+
+          <div class="form-group">
+            <label for="confirmPassword">Confirm password</label>
+            <div class="input-with-action">
+              <input
+                type="password"
+                id="confirmPassword"
+                name="confirmPassword"
+                class="form-control"
+                placeholder="Re-enter password"
+                autocomplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                class="input-action-btn"
+                data-toggle-password="confirmPassword"
+                aria-label="Show confirm password"
+                aria-pressed="false"
+              >
+                {{ icon("eye", "icon icon-sm") }}
+                {{ icon("eye-off", "icon icon-sm") }}
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="registerBtn" class="btn btn-primary btn-lg btn-block">
+            Create Account
+          </button>
+        </form>
+
+        <div class="auth-footer-links">
+          <span>Already have an account? <a href="/login">Sign in</a></span>
+          <a href="/">Back to overview</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  {% include "_footer.html" %}
+
+  <script src="{{ url_for('static', filename='js/ui.js') }}"></script>
+  <script>
+    const registerForm = document.getElementById("registerForm");
+    const registerAlert = document.getElementById("registerAlert");
+    const registerBtn = document.getElementById("registerBtn");
+
+    registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      window.VaccineUI.clearAlert(registerAlert);
+
+      const payload = {
+        fullName: document.getElementById("fullName").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        password: document.getElementById("password").value,
+        confirmPassword: document.getElementById("confirmPassword").value,
+      };
+
+      if (!payload.fullName || payload.fullName.length < 2) {
+        window.VaccineUI.showAlert(registerAlert, "Full name must be at least 2 characters.");
+        return;
+      }
+      if (!payload.email) {
+        window.VaccineUI.showAlert(registerAlert, "Please enter a valid email address.");
+        return;
+      }
+      if (payload.password.length < 8) {
+        window.VaccineUI.showAlert(registerAlert, "Password must be at least 8 characters.");
+        return;
+      }
+      if (payload.password !== payload.confirmPassword) {
+        window.VaccineUI.showAlert(registerAlert, "Passwords do not match.");
+        return;
+      }
+
+      registerBtn.disabled = true;
+      registerBtn.textContent = "Creating account...";
+
+      try {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || data.status !== "success") {
+          window.VaccineUI.showAlert(registerAlert, data.message || "Registration failed.");
+          return;
+        }
+        window.location.href = "/dashboard";
+      } catch (err) {
+        window.VaccineUI.showAlert(registerAlert, "Unable to reach the registration server.");
+      } finally {
+        registerBtn.disabled = false;
+        registerBtn.textContent = "Create Account";
+      }
+    });
+  </script>
+</body>
+</html>
