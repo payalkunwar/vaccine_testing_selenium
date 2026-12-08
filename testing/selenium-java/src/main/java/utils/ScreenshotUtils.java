@@ -16,7 +16,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Captures browser PNG screenshots into testing/screenshots/ with test case IDs.
+ * Captures browser PNG screenshots into testing/screenshots/ and mirrors them
+ * under testing/reports/screenshots/ for portable relative ExtentReport paths.
  */
 public final class ScreenshotUtils {
 
@@ -39,8 +40,18 @@ public final class ScreenshotUtils {
 
             File src = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
             Files.copy(src.toPath(), dest, StandardCopyOption.REPLACE_EXISTING);
-            LOGGER.info("Captured screenshot: {}", dest);
-            return dest.toString();
+
+            Path reportsDir = Paths.get(ConfigReader.getReportsDir()).toAbsolutePath().normalize();
+            Path reportScreenshotsDir = reportsDir.resolve("screenshots");
+            Files.createDirectories(reportScreenshotsDir);
+            Path reportScreenshotDest = reportScreenshotsDir.resolve(fileName);
+            if (!dest.equals(reportScreenshotDest)) {
+                Files.copy(dest, reportScreenshotDest, StandardCopyOption.REPLACE_EXISTING);
+            }
+
+            String relativeReportPath = reportsDir.relativize(reportScreenshotDest).toString().replace('\\', '/');
+            LOGGER.info("Captured screenshot: {} (report path: {})", dest, relativeReportPath);
+            return relativeReportPath;
         } catch (IOException | RuntimeException e) {
             LOGGER.warn("Failed to capture screenshot for {}: {}", testCaseId, e.getMessage());
             return null;

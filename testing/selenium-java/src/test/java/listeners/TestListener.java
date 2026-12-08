@@ -45,6 +45,7 @@ public class TestListener implements ITestListener {
             spark.config().setTheme(Theme.STANDARD);
             spark.config().setDocumentTitle("Vaccine Scheduler Optimizer - STQA Report");
             spark.config().setReportName("Java Selenium Automated Test Execution Report");
+            spark.config().enableOfflineMode(true);
 
             extent = new ExtentReports();
             extent.attachReporter(spark);
