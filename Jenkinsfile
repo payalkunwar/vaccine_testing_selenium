@@ -7,15 +7,18 @@ pipeline {
     }
 
     parameters {
-        booleanParam(name: 'RUN_CYPRESS', defaultValue: true, description: 'Execute Cypress login E2E test')
+        booleanParam(name: 'RUN_CYPRESS', defaultValue: true, description: 'Execute Cypress User Registration E2E test')
         booleanParam(name: 'RUN_JMETER', defaultValue: true, description: 'Execute JMeter load test scenarios')
         string(name: 'TEST_PORT', defaultValue: '5055', description: 'Isolated Flask QA server port')
         string(name: 'MONGO_TEST_DB', defaultValue: 'vaccine_test', description: 'Isolated MongoDB test database (never vaccine)')
     }
 
     environment {
+        JAVA_HOME = '/opt/homebrew/opt/openjdk'
+        PATH = "/opt/homebrew/opt/openjdk/bin:/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
         MONGO_URI = 'mongodb://localhost:27017/'
         MONGO_DB_NAME = "${params.MONGO_TEST_DB}"
+        TEST_PORT = "${params.TEST_PORT}"
         BASE_URL = "http://127.0.0.1:${params.TEST_PORT}"
         CYPRESS_BASE_URL = "http://127.0.0.1:${params.TEST_PORT}"
     }
@@ -31,13 +34,17 @@ pipeline {
             steps {
                 sh '''
                     set -e
-                    if [ "${MONGO_DB_NAME}" = "vaccine" ]; then
-                      echo "ERROR: MONGO_DB_NAME must not be production 'vaccine' DB."
-                      exit 1
+                    if [ "${MONGO_DB_NAME}" != "vaccine_test" ]; then
+                        echo "ERROR: Only vaccine_test database is allowed. Aborting."
+                        exit 1
                     fi
+                    which java
                     java -version
+                    which mvn
                     mvn -version
+                    which python3
                     python3 --version
+                    which node
                     node -v
                     npm -v
                 '''
@@ -61,14 +68,21 @@ pipeline {
                 ]) {
                     sh '''
                         set -e
+                        mkdir -p testing/logs
                         python3 -m venv .ci-venv
                         .ci-venv/bin/pip install -q -r requirements.txt
                         .ci-venv/bin/python testing/scripts/prepare_test_db.py
                         PORT="${TEST_PORT}" FLASK_DEBUG=false nohup .ci-venv/bin/python app.py > testing/logs/ci-flask.log 2>&1 &
                         echo $! > .ci-flask.pid
                         for i in $(seq 1 20); do
-                          if curl -sf "${BASE_URL}/api/health" > /dev/null; then
-                            echo "Flask QA server ready on ${BASE_URL}"
+                          HEALTH_JSON=$(curl -sf "${BASE_URL}/api/health" || true)
+                          if [ -n "${HEALTH_JSON}" ]; then
+                            ACTIVE_DB=$(printf '%s' "${HEALTH_JSON}" | python3 -c "import sys, json; print(json.load(sys.stdin).get('databaseName', ''))")
+                            if [ "${ACTIVE_DB}" != "${MONGO_DB_NAME}" ]; then
+                              echo "ERROR: Flask connected to '${ACTIVE_DB}', expected '${MONGO_DB_NAME}'."
+                              exit 1
+                            fi
+                            echo "Flask QA server ready on ${BASE_URL} (databaseName=${ACTIVE_DB})"
                             exit 0
                           fi
                           sleep 1
@@ -115,7 +129,7 @@ pipeline {
                 dir('testing/cypress') {
                     sh '''
                         npm ci
-                        npx cypress run --browser chrome --headless
+                        npm run cy:run
                     '''
                 }
             }
@@ -136,7 +150,7 @@ pipeline {
                     rm -rf testing/reports/jmeter-scenario1 testing/reports/jmeter-scenario2 testing/reports/jmeter-scenario3
                     jmeter -n -t testing/jmeter/01_application_launch_load.jmx -l testing/logs/jmeter-scenario1.jtl -e -o testing/reports/jmeter-scenario1 -JHOST=127.0.0.1 -JPORT="${TEST_PORT}"
                     jmeter -n -t testing/jmeter/02_appointment_page_data_load.jmx -l testing/logs/jmeter-scenario2.jtl -e -o testing/reports/jmeter-scenario2 -JHOST=127.0.0.1 -JPORT="${TEST_PORT}"
-                    jmeter -n -t testing/jmeter/03_appointment_booking_load.jmx -l testing/logs/jmeter-scenario3.jtl -e -o testing/reports/jmeter-scenario3 -JHOST=127.0.0.1 -JPORT="${TEST_PORT}" -JCSV_PATH=testing/jmeter/data/booking_payloads.csv
+                    jmeter -n -t testing/jmeter/03_appointment_booking_load.jmx -l testing/logs/jmeter-scenario3.jtl -e -o testing/reports/jmeter-scenario3 -JHOST=127.0.0.1 -JPORT="${TEST_PORT}" -JCSV_PATH="${WORKSPACE}/testing/jmeter/data/booking_payloads.csv"
                 '''
             }
         }
