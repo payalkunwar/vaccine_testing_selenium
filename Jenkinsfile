@@ -147,6 +147,7 @@ pipeline {
                       exit 0
                     fi
                     mkdir -p testing/logs testing/reports
+                    rm -f testing/logs/jmeter-scenario*.jtl
                     rm -rf testing/reports/jmeter-scenario1 testing/reports/jmeter-scenario2 testing/reports/jmeter-scenario3
                     jmeter -n -t testing/jmeter/01_application_launch_load.jmx -l testing/logs/jmeter-scenario1.jtl -e -o testing/reports/jmeter-scenario1 -JHOST=127.0.0.1 -JPORT="${TEST_PORT}"
                     jmeter -n -t testing/jmeter/02_appointment_page_data_load.jmx -l testing/logs/jmeter-scenario2.jtl -e -o testing/reports/jmeter-scenario2 -JHOST=127.0.0.1 -JPORT="${TEST_PORT}"
